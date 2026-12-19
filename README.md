@@ -53,7 +53,7 @@ bahrain-rental-price-prediction/
 ## Running it locally
 
 ```bash
-git clone https://github.com/<your-username>/bahrain-rental-price-prediction.git
+git clone https://github.com/ImHamadAlqallaf/bahrain-rental-price-prediction.git
 cd bahrain-rental-price-prediction
 pip install pandas numpy matplotlib seaborn missingno scikit-learn
 ```
