@@ -1,74 +1,61 @@
-# Bahrain Real Estate | Rental Price Prediction Challenge
+# Bahrain Rental Price Prediction
 
-A machine learning project predicting monthly residential rental prices (in Bahraini Dinars, **BHD**) across the Kingdom of Bahrain—ranging from urban studios in Manama and Juffair to waterfront villas in Amwaj Islands, Diyar Al-Muharraq, Reef Island, and Saar.
+Predicting monthly residential rent (in BHD) across Bahrain, from small studios in Juffair and Manama to villas in Amwaj Islands, Diyar Al-Muharraq, Reef Island, and Saar.
 
----
+## What this project is
 
-## Project Overview
+I am working through a Kaggle competition to estimate monthly listing prices (`rent`) using property details, neighborhood labels, coordinates, furnishing status, and whether electricity and water (EWA) are included.
 
-As Bahrain's real estate market continues to expand under the **Bahrain Economic Vision 2030**, accurate data-driven rent estimation helps tenants, landlords, and real estate agencies benchmark property values fairly.
+Instead of jumping straight to heavy models, I split the work into three straightforward notebooks and improved one step at a time.
 
-- **Objective:** Predict monthly `rent` (in BHD) using property attributes, geographic coordinates, utilities inclusion, and location data.
-- **Dataset:** Historical Bahrain residential rental listings (`train.csv` with 37 columns including target `rent`; `test.csv` with 36 feature columns and 6,941 rows).
-
----
-
-## Repository Structure
+## Files and folders
 
 ```text
 bahrain-rental-price-prediction/
 ├── data/
-│   ├── train.csv                    # Raw training dataset
-│   ├── test.csv                     # Raw Kaggle test dataset
-│   ├── sample_submission.csv        # Kaggle submission template
-│   ├── train_clean.csv              # Cleaned training dataset (output of Notebook 01)
-│   └── submission_lr_baseline.csv   # First Kaggle submission (Score: 137.70)
+│   ├── train.csv                    # Raw training data
+│   ├── test.csv                     # Raw Kaggle test set (kept untouched)
+│   ├── sample_submission.csv        # Submission format template
+│   ├── train_clean.csv              # Cleaned training data from notebook 1
+│   ├── submission_lr_baseline.csv   # First submission (137.70)
+│   └── submission_ridge_v2.csv      # Second submission (134.04)
 ├── notebooks/
-│   ├── 01-data-cleansing.ipynb      # Missing value handling, duplicate removal, outlier filtering
-│   ├── 02-eda.ipynb                 # Visual exploration with Matplotlib & Seaborn
-│   └── 03-modeling.ipynb            # Baseline & Linear Regression pipeline + Kaggle submission
-└── README.md                        # Project documentation
+│   ├── 01-data-cleansing.ipynb      # Missing values, duplicates, outlier cleanup
+│   ├── 02-eda.ipynb                 # Distributions, category plots, correlations
+│   └── 03-modeling.ipynb            # Pipelines, baseline, Linear Regression, RidgeCV
+└── README.md
 ```
 
----
+## How I built it
 
-## Workflow & Key Findings
+### 1. Data cleansing (`notebooks/01-data-cleansing.ipynb`)
+- Checked missing values visually with `missingno` and dropped 13 columns that were either empty or just IDs and links (`URL`, `offer`, `down_payment`, `payment_methods`, `completion_status`, `price_per_sqm`, `plot_size_sqm`, `agent_id`, `broker_id`, `floor_plans`, `listing_date`, `availability_date`, `location_full`).
+- Removed duplicate rows, filled blank text columns with `'Unknown'`, and filled blank numeric columns with the median.
+- Replaced tiny broken sizes (`area_sqm < 10`) with the median and kept training rents between `50` and `10,000` BHD.
 
-### 1. Data Cleansing (`notebooks/01-data-cleansing.ipynb`)
-- **Missing Value Audit:** Visualized missingness using `missingno` and dropped 13 noisy/empty columns (`URL`, `offer`, `down_payment`, `payment_methods`, `completion_status`, `price_per_sqm`, `plot_size_sqm`, `agent_id`, `broker_id`, `floor_plans`, `listing_date`, `availability_date`, `location_full`).
-- **Imputation & Cleaning:** Removed duplicate rows, filled missing text fields with `'Unknown'`, imputed missing numeric fields with the median, fixed invalid areas (`< 10 sqm`), and filtered extreme rent outliers (`50` to `10,000` BHD), leaving **27,633 clean training rows**.
+### 2. Exploratory data analysis (`notebooks/02-eda.ipynb`)
+- Monthly `rent` is skewed to the right (median `450` BHD, mean `580` BHD), because a smaller group of villas pulls the average up. Using `np.median` on bar charts gave a much clearer picture of typical rents.
+- Villas and compounds sit well above apartments, and areas like Reef Island, Diyar Al-Muharraq, Saar, and Seef sit near the top.
+- Bigger floor area, more bedrooms, furnished listings (`YES`), and EWA-inclusive listings all tend to rent for more.
 
-### 2. Exploratory Data Analysis (`notebooks/02-eda.ipynb`)
-- **Skewed Rent Distribution:** Raw monthly `rent` is heavily right-skewed (median **450 BHD**, mean **580 BHD**), while `log(Rent + 1)` forms a symmetric bell curve.
-- **Location & Property Type Impact:** Villas and Compounds command higher rents than Apartments; premium areas such as Reef Island, Diyar Al-Muharraq, Saar, and Seef lead median rental prices.
-- **Size & Utilities:** Rent increases consistently with `bedrooms` and `area_sqm`, and furnished (`YES`) / EWA-inclusive properties have higher median rents.
+### 3. Modeling (`notebooks/03-modeling.ipynb`)
+- Kept `test.csv` untouched on disk and put `SimpleImputer`, `StandardScaler`, and `OneHotEncoder(handle_unknown='ignore')` inside a `scikit-learn` `Pipeline` so missing values in `test_df` get handled cleanly at prediction time.
+- Started with a median `DummyRegressor` and plain `LinearRegression` on 13 features (`80/20` split with `X_train`, `X_test`, `y_train`, `y_test`), then refit on all training rows to export my first submission.
+- For my second submission, I added `area` and `period` (15 features total), switched to `RidgeCV` so rare neighborhoods do not swing predictions too hard, and checked 5-fold `KFold` cross-validation on `X_train`.
 
-### 3. Baseline & Linear Regression (`notebooks/03-modeling.ipynb`)
-- **Preprocessing Pipeline:** Used `SimpleImputer`, `StandardScaler`, and `OneHotEncoder(handle_unknown='ignore')` inside a `scikit-learn` `Pipeline` so `test.csv` remains untouched on disk.
-- **Models Evaluated:** Benchmarked a `DummyRegressor` (median baseline) against `LinearRegression` using an 80/20 split (`X_train`, `X_test`, `y_train`, `y_test`).
+## Kaggle leaderboard progress
 
----
+| File | Model | What changed | Public Score |
+| :--- | :--- | :--- | :---: |
+| `submission_lr_baseline.csv` | `LinearRegression` | 13 basic numeric and categorical features | 137.70 |
+| `submission_ridge_v2.csv` | `RidgeCV` | Added `area` and `period` (15 features) with regularization | **134.04** |
 
-## Kaggle Leaderboard Progress
+## Running it locally
 
-| Submission | Notebook | Model & Features | Public Score | Notes |
-| :--- | :--- | :--- | :---: | :--- |
-| **v1 (Baseline LR)** | `03-modeling.ipynb` | `LinearRegression` (13 numeric & categorical features) | **137.70** | Initial end-to-end pipeline benchmark |
+```bash
+git clone https://github.com/<your-username>/bahrain-rental-price-prediction.git
+cd bahrain-rental-price-prediction
+pip install pandas numpy matplotlib seaborn missingno scikit-learn
+```
 
----
-
-## Getting Started
-
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com<your-username>/bahrain-rental-price-prediction.git
-   cd bahrain-rental-price-prediction
-   ```
-2. **Install dependencies:**
-   ```bash
-   pip install pandas numpy matplotlib seaborn missingno scikit-learn
-   ```
-3. **Run the notebooks in order:**
-   1. `notebooks/01-data-cleansing.ipynb`
-   2. `notebooks/02-eda.ipynb`
-   3. `notebooks/03-modeling.ipynb`
+Run the notebooks in order: `01-data-cleansing.ipynb`, then `02-eda.ipynb`, then `03-modeling.ipynb`.
