@@ -53,8 +53,8 @@ bahrain-rental-price-prediction/
 ## Running it locally
 
 ```bash
-git clone https://github.com/ImHamadAlqallaf/bahrain-rental-price-prediction.git
-cd bahrain-rental-price-prediction
+git clone https://github.com/ImHamadAlqallaf/ga-kaggle-model-competition.git
+cd ga-kaggle-model-competition
 pip install pandas numpy matplotlib seaborn missingno scikit-learn
 ```
 
